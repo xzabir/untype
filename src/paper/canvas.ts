@@ -63,6 +63,24 @@ export function canvasCssSize(canvas: HTMLCanvasElement): { w: number; h: number
   return { w: Math.max(1, rect.width), h: Math.max(1, rect.height) };
 }
 
+/**
+ * One length from a core layout, in ems. The layout speaks its own
+ * units — `size` per x-height, so pixels when size is 48 — while the
+ * sheet speaks ems, and every placement has to cross over, strokes or
+ * no strokes. A space or an untaught letter left in pixels is a
+ * 48em-wide glyph, and the sheet shrinks the whole sentence to fit
+ * it. Layouts already in ems (size 1, or no size declared) and
+ * missing values pass through untouched, so callers can fall back to
+ * their own em-space defaults.
+ */
+export function toEms(
+  value: number | undefined,
+  layoutSize: number | undefined,
+): number | undefined {
+  if (value === undefined) return undefined;
+  return layoutSize && layoutSize > 3 ? value / layoutSize : value;
+}
+
 /** Stroke point → em-space point for a placement. */
 export function placedPoint(pl: Placement, p: InkPoint): InkPoint {
   let x = p.x;

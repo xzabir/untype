@@ -32,6 +32,7 @@ import {
   placedStroke,
   placementsBBox,
   strokeLength,
+  toEms,
   type InkPoint,
   type Placement,
   type Stroke,
@@ -421,13 +422,15 @@ function placementsFromCore(
               pool.length
           ]!;
     }
+    // Spaces and untaught letters land here — no strokes to convert,
+    // but their box is still in the layout's units. Convert it like
+    // any other, or one missing glyph inflates the sentence's bounds
+    // by the layout size and the sheet shrinks everything to fit.
     const width =
-      num(item.width) ??
-      num(item.advance) ??
-      num(item.advanceWidth) ??
+      toEms(num(item.width) ?? num(item.advance) ?? num(item.advanceWidth), layoutSize) ??
       (variant ? variant.width + TRACKING : char === ' ' ? SPACE_W : 0.46);
-    const x = num(item.x) ?? num(item.left) ?? cursor;
-    const y = num(item.y) ?? num(item.baseline) ?? num(item.top) ?? 1;
+    const x = toEms(num(item.x) ?? num(item.left), layoutSize) ?? cursor;
+    const y = toEms(num(item.y) ?? num(item.baseline) ?? num(item.top), layoutSize) ?? 1;
     const rot = num(item.rotation) ?? num(item.angle);
     placements.push({
       char,
@@ -510,7 +513,20 @@ function rewrap(placements: Placement[], maxWidthEm: number): Placement[] {
     const baseY = Math.min(...word.map((p) => p.y));
     const startX = Math.min(...word.map((p) => p.x));
     for (const p of word) {
-      out.push({ ...p, x: x + (p.x - startX), y: line * LINE_H + 1 + (p.y - baseY) });
+      const movedX = x + (p.x - startX);
+      const movedY = line * LINE_H + 1 + (p.y - baseY);
+      out.push({
+        ...p,
+        x: movedX,
+        y: movedY,
+        // Joining strokes are absolute, so they move with their glyph
+        // or they stay behind on the line the layout first gave them.
+        joinStroke: p.joinStroke?.map((pt) => ({
+          ...pt,
+          x: pt.x + (movedX - p.x),
+          y: pt.y + (movedY - p.y),
+        })),
+      });
     }
     x += w + SPACE_W;
     out.push({ char: ' ', x: x - SPACE_W, y: line * LINE_H + 1, width: SPACE_W, strokes: [] });
