@@ -1,642 +1,193 @@
 <!doctype html>
 <html lang="en">
-<head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Untype — handwriting into a living typeface</title>
-<style>
-  :root {
-    --paper: #fdfbf2;
-    --paper-edge: #f3ecd7;
-    --rule: #c9d8e8;
-    --margin: #e5a3a3;
-    --ink: #26324d;
-    --ink-soft: #5a6a86;
-    --pencil: #8a8f98;
-    --red: #b23a2e;
-    --card: #fffdf6;
-    --shadow: 0 1px 2px rgba(60, 50, 20, .08), 0 8px 28px rgba(60, 50, 20, .10);
-  }
-  * { box-sizing: border-box; }
-  body {
-    margin: 0;
-    color: var(--ink);
-    font: 16px/1.5 -apple-system, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
-    background:
-      linear-gradient(90deg, transparent 0 56px, var(--margin) 56px 57.5px, transparent 57.5px),
-      repeating-linear-gradient(var(--paper) 0 31px, var(--rule) 31px 32px);
-    background-color: var(--paper);
-  }
-  main { max-width: 1080px; margin: 0 auto; padding: 40px 24px 64px 84px; }
-  @media (max-width: 640px) { main { padding: 28px 16px 48px 70px; } }
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>untype — your hand, kept</title>
+    <meta
+      name="description"
+      content="Write each letter a few times, then watch sentences written back in your own hand — stroke by stroke."
+    />
+    <link
+      rel="icon"
+      href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' fill='%23fdfbf2'/%3E%3Cpath d='M7 6v13c0 5 4 8 9 8s9-3 9-8V6' fill='none' stroke='%231d3a8f' stroke-width='3' stroke-linecap='round'/%3E%3C/svg%3E"
+    />
+  </head>
+  <body>
+    <main class="page">
+      <header class="masthead">
+        <p class="kicker">a notebook that writes back</p>
+        <h1>untype</h1>
+        <p class="lede">
+          A font stamps every <em>e</em> from the same mould. Nobody writes like that. Teach this
+          page your letters — a few goes each, wobble and all — then type a sentence and watch it
+          written in <strong>your</strong> hand, stroke by stroke, never the same sample twice in a
+          row.
+        </p>
+        <p class="margin-note" aria-hidden="true">start here ↓<br />pen, finger<br />or mouse</p>
+      </header>
 
-  header h1 {
-    font-family: "Segoe Print", "Bradley Hand", "Comic Sans MS", cursive;
-    font-size: clamp(40px, 7vw, 64px);
-    line-height: 1;
-    margin: 0;
-    transform: rotate(-1.2deg);
-    transform-origin: left bottom;
-  }
-  header p { margin: 10px 0 0; max-width: 56ch; color: var(--ink-soft); }
-  header p strong { color: var(--ink); }
+      <div class="grid">
+        <!-- ── training pad ─────────────────────────────────────────────── -->
+        <section class="card train" aria-labelledby="train-heading">
+          <h2 id="train-heading">1 · train your hand</h2>
+          <p class="hint">
+            Write the letter as if it were mid-sentence — not slowly, not for inspection. Pressure
+            and timing are kept, so write at your natural speed.
+          </p>
 
-  .grid {
-    display: grid;
-    grid-template-columns: 360px 1fr;
-    gap: 22px;
-    margin-top: 32px;
-    align-items: start;
-  }
-  @media (max-width: 860px) { .grid { grid-template-columns: 1fr; } }
+          <div class="prompt">
+            <span class="write">write</span>
+            <span class="letter" id="prompt-letter" aria-label="current letter">e</span>
+            <span class="count">
+              <span class="dots" id="prompt-dots" aria-hidden="true"></span><br />
+              <span id="prompt-count">no samples yet</span>
+            </span>
+          </div>
 
-  section.card {
-    background: var(--card);
-    border: 1px solid var(--paper-edge);
-    border-radius: 6px;
-    box-shadow: var(--shadow);
-    padding: 18px 18px 16px;
-  }
-  .card h2 {
-    font-family: "Segoe Print", "Bradley Hand", "Comic Sans MS", cursive;
-    font-size: 22px; margin: 0 0 4px; font-weight: 600;
-  }
-  .card .hint { margin: 0 0 14px; font-size: 13.5px; color: var(--ink-soft); }
+          <div class="pad-wrap">
+            <canvas
+              id="pad"
+              class="pad"
+              aria-label="Drawing pad. Draw the prompted letter here."
+            ></canvas>
+            <span class="pad-tag" id="pad-tag">your go</span>
+          </div>
 
-  /* --- training pad --- */
-  .prompt { display: flex; align-items: baseline; gap: 12px; margin-bottom: 10px; }
-  .prompt .write { color: var(--ink-soft); font-size: 14px; }
-  .prompt .letter {
-    font-family: "Segoe Print", "Bradley Hand", "Comic Sans MS", cursive;
-    font-size: 44px; line-height: 1; color: var(--red);
-  }
-  .prompt .count { margin-left: auto; font-size: 13px; color: var(--ink-soft); text-align: right; }
-  .dots { letter-spacing: 3px; color: var(--red); font-size: 15px; }
-  .dots .off { color: #d8d2bd; }
+          <div class="row">
+            <button id="save-next" class="primary" type="button">Save &amp; next →</button>
+            <button id="save" type="button">Save another</button>
+            <button id="skip" type="button">Skip</button>
+          </div>
+          <div class="row quiet-row">
+            <button id="undo" class="quiet" type="button">↩ undo stroke</button>
+            <button id="clear-pad" class="quiet" type="button">clear pad</button>
+            <span class="keys" aria-hidden="true">enter = save &amp; next · s = skip</span>
+          </div>
 
-  canvas.pad, canvas.sentence {
-    display: block; width: 100%;
-    background:
-      repeating-linear-gradient(#fffef9 0 31px, #e3ecf6 31px 32px);
-    border: 1px solid #e7dfc8;
-    border-radius: 4px;
-  }
-  canvas.pad { height: 300px; touch-action: none; cursor: crosshair; }
-  canvas.sentence { min-height: 190px; }
+          <form class="free" id="free-form">
+            <label for="free-char">or train any character</label>
+            <input
+              id="free-char"
+              maxlength="2"
+              autocomplete="off"
+              placeholder="ñ"
+              aria-label="Character to train"
+            />
+            <button type="submit">go</button>
+          </form>
 
-  .row { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; align-items: center; }
-  button, .file-button {
-    font: inherit; font-size: 14px;
-    padding: 7px 14px;
-    border: 1px solid #cfc6a8; border-radius: 999px;
-    background: #fffef9; color: var(--ink);
-    cursor: pointer;
-  }
-  button:hover, .file-button:hover { border-color: var(--ink-soft); }
-  button.primary { background: var(--ink); border-color: var(--ink); color: #fdfbf2; }
-  button.primary:hover { background: #33456b; }
-  button:disabled { opacity: .45; cursor: default; }
-  button.quiet { border-color: transparent; color: var(--ink-soft); }
-  button.quiet:hover { color: var(--red); }
+          <div class="coverage-head">
+            <h3>coverage</h3>
+            <p id="coverage-summary">—</p>
+          </div>
+          <div
+            class="progress"
+            role="progressbar"
+            aria-label="Letters you have trained"
+            aria-valuemin="0"
+            aria-valuemax="100"
+            aria-valuenow="0"
+            id="coverage-bar-wrap"
+          >
+            <span id="coverage-bar"></span>
+          </div>
+          <div class="alphabet" id="alphabet" aria-label="Choose a letter to train"></div>
+          <p class="legend">
+            <span class="swatch yours"></span> yours <span class="swatch starter"></span> starter
+            hand <span class="swatch none"></span> not yet — tap any letter to jump to it
+          </p>
+        </section>
 
-  .free { display: flex; gap: 8px; margin-top: 14px; align-items: center; font-size: 14px; color: var(--ink-soft); }
-  .free input {
-    width: 44px; text-align: center; font: inherit; font-size: 18px;
-    padding: 4px 0; border: 1px solid #cfc6a8; border-radius: 6px; background: #fffef9; color: var(--ink);
-  }
+        <!-- ── sentence composer ────────────────────────────────────────── -->
+        <section class="card compose" aria-labelledby="compose-heading">
+          <h2 id="compose-heading">2 · say something</h2>
+          <p class="hint">
+            Type, and the page sets it in the hand above. Letters you haven't taught it show in
+            pencil.
+          </p>
 
-  .alphabet { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 16px; }
-  .alphabet button {
-    width: 34px; height: 38px; padding: 0; border-radius: 6px;
-    font-family: "Segoe Print", "Bradley Hand", "Comic Sans MS", cursive; font-size: 17px;
-    position: relative;
-  }
-  .alphabet button.current { border-color: var(--red); color: var(--red); }
-  .alphabet button .n {
-    position: absolute; right: 2px; bottom: 0;
-    font: 10px/1 -apple-system, sans-serif; color: var(--ink-soft);
-  }
-  .alphabet button.trained { background: #f6efdb; }
+          <label class="sr-only" for="sentence">Sentence to write</label>
+          <textarea id="sentence" rows="3" spellcheck="false">
+the quick brown fox jumps over the lazy dog — twice, never the same way.</textarea>
+          <div class="row chips" aria-label="Sample sentences">
+            <button type="button" class="chip" data-text="dear diary, today the handwriting held.">
+              dear diary…
+            </button>
+            <button type="button" class="chip" data-text="meet me where the river bends at 6:30!">
+              meet me…
+            </button>
+            <button type="button" class="chip" data-text="a letter, again and again and again">
+              again ×3
+            </button>
+          </div>
 
-  /* --- sentence --- */
-  .sentence-input { display: flex; gap: 8px; flex-wrap: wrap; }
-  .sentence-input input[type="text"] {
-    flex: 1 1 260px; font: inherit; font-size: 17px;
-    padding: 8px 12px; border: 1px solid #cfc6a8; border-radius: 6px;
-    background: #fffef9; color: var(--ink);
-  }
-  .meta { font-size: 13px; color: var(--ink-soft); margin-top: 10px; min-height: 1.4em; }
-  .meta .seed { font-variant-numeric: tabular-nums; }
-  .inks { display: inline-flex; gap: 6px; margin-left: auto; align-items: center; }
-  .inks button { width: 22px; height: 22px; padding: 0; border-radius: 50%; border: 2px solid #fff; box-shadow: 0 0 0 1px #cfc6a8; }
-  .inks button[aria-pressed="true"] { box-shadow: 0 0 0 2px var(--ink); }
+          <div class="sheet-wrap">
+            <canvas id="sheet" class="sheet" aria-label="Your sentence, written by hand"></canvas>
+          </div>
+          <div class="playbar" aria-hidden="true"><span id="play-progress"></span></div>
 
-  footer { margin-top: 40px; font-size: 13.5px; color: var(--ink-soft); max-width: 64ch; }
-  footer code { font-size: 12.5px; background: rgba(255,255,255,.6); padding: 1px 5px; border-radius: 4px; }
-  .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
-</style>
-</head>
-<body>
-<main>
-  <header>
-    <h1>Untype</h1>
-    <p>Write each letter a few times. Untype learns the <strong>pressure, spacing,
-    stroke order and little imperfections</strong> — then every letter in a sentence
-    is a different one of yours. No two <em>e</em>’s alike, the way handwriting actually is.</p>
-  </header>
+          <div class="row transport">
+            <button id="play" class="primary" type="button">▶ write it</button>
+            <button id="shuffle" type="button" title="Pick different samples of each letter">
+              ⇄ shuffle samples
+            </button>
+            <label class="seed"
+              >seed
+              <input id="seed" type="number" step="1" aria-label="Seed for sample picking" />
+            </label>
+          </div>
 
-  <div class="grid">
-    <section class="card" aria-labelledby="train-heading">
-      <h2 id="train-heading">Teach it your hand</h2>
-      <p class="hint">Draw the letter in the box, the way you’d write it in a word —
-      sitting on the dark line. Three goes at each is plenty. Until you teach a
-      letter, a starter hand writes it for you.</p>
+          <div class="controls">
+            <label class="switch">
+              <input type="checkbox" id="connections" checked />
+              <span>join letters up</span>
+            </label>
+            <div class="ink-toggle" role="group" aria-label="Ink colour">
+              <button type="button" id="ink-blue" class="ink blue is-on" aria-pressed="true">
+                blue ink
+              </button>
+              <button type="button" id="ink-black" class="ink black" aria-pressed="false">
+                black ink
+              </button>
+            </div>
+            <label class="slider"
+              >size
+              <input id="size" type="range" min="34" max="72" step="1" value="52" />
+            </label>
+            <label class="slider"
+              >pace
+              <input id="pace" type="range" min="50" max="200" step="5" value="100" />
+              <span id="pace-label">1.0×</span>
+            </label>
+          </div>
 
-      <div class="prompt">
-        <span class="write">write</span>
-        <span class="letter" id="prompt-letter">a</span>
-        <span class="count">
-          <span class="dots" id="prompt-dots" aria-hidden="true"></span><br>
-          <span id="prompt-count"></span>
-        </span>
+          <p class="stats" id="stats" aria-live="polite"></p>
+
+          <hr class="tear" />
+          <h3 class="keep-heading">3 · keep your hand</h3>
+          <p class="hint">
+            Your hand is plain JSON — strokes, pressure, timing. Take it with you; bring one back.
+          </p>
+          <div class="row">
+            <button id="export-json" type="button">↓ hand as JSON</button>
+            <label class="file-button" for="import-json">↑ import a hand</label>
+            <input id="import-json" type="file" accept=".json,application/json" class="sr-only" />
+            <button id="export-svg" type="button">↓ sentence as SVG</button>
+            <button id="reset-hand" class="quiet" type="button">start over</button>
+          </div>
+        </section>
       </div>
 
-      <canvas class="pad" id="pad" aria-label="Drawing pad. Draw the prompted letter with mouse, finger or pen."></canvas>
+      <footer>
+        <p>
+          untype — not a handwriting font. A hand, kept.
+          <span class="foot-note">samples live in this browser until you export them.</span>
+        </p>
+      </footer>
 
-      <div class="row">
-        <button type="button" class="primary" id="save" disabled>Save this one</button>
-        <button type="button" id="clear-pad">Clear</button>
-        <button type="button" class="quiet" id="skip">Skip letter →</button>
-      </div>
-
-      <form class="free" id="free-form">
-        <label for="free-char">or practise any character</label>
-        <input id="free-char" maxlength="1" autocomplete="off" placeholder="?">
-        <button type="submit">Go</button>
-      </form>
-
-      <div class="alphabet" id="alphabet" aria-label="Letters, with how many of your variants each has"></div>
-    </section>
-
-    <section class="card" aria-labelledby="sentence-heading">
-      <h2 id="sentence-heading">See it write</h2>
-      <p class="hint">Each occurrence picks a different variant of the letter,
-      so repeated letters never match. Reshuffle deals a new hand.</p>
-
-      <form class="sentence-input" id="sentence-form">
-        <label class="sr-only" for="sentence-text">Sentence to write</label>
-        <input type="text" id="sentence-text" value="hello world, hello handwriting" autocomplete="off">
-        <button type="submit" class="primary" id="write-it">✎ Write it</button>
-        <button type="button" id="reshuffle">Reshuffle</button>
-      </form>
-
-      <div class="row" style="margin-top:14px">
-        <canvas class="sentence" id="sentence" aria-label="Your sentence, written in the learned hand"></canvas>
-      </div>
-
-      <div class="row">
-        <span class="meta" id="meta" style="margin-top:0"></span>
-        <span class="inks" id="inks" aria-label="Ink colour"></span>
-      </div>
-
-      <div class="row">
-        <button type="button" id="export">Export glyphs (.json)</button>
-        <label class="file-button" for="import-file">Import glyphs</label>
-        <input class="sr-only" type="file" id="import-file" accept="application/json,.json">
-        <button type="button" class="quiet" id="reset">Forget my handwriting</button>
-      </div>
-    </section>
-  </div>
-
-  <footer>
-    <p>Your samples are kept in this browser (<code>localStorage</code>) and nowhere else.
-    Export them to carry your hand to another page — the format is just strokes:
-    points, pen widths and stroke order, in <code>src/untype.js</code>’s glyph space.</p>
-    <p>Untype, by Zabir Hossain (<a href="https://github.com/xzabir">xzabir</a>).</p>
-  </footer>
-</main>
-
-<script type="module">
-import {
-  createGlyphStore, addSample, planSentence, exportGlyphs, importGlyphs,
-} from './src/untype.js';
-
-const $ = (id) => document.getElementById(id);
-const STORAGE_KEY = 'untype-glyphs-v1';
-const QUEUE = ['a', 'e', 'h', 'l', 'o', 'r', 's', 't', 'w'];
-const TARGET = 3; // variants per letter before moving on
-
-// ---------------------------------------------------------------- store ---
-let store = loadStore();
-let seed = Math.floor(Math.random() * 100000);
-let ink = '#26324d';
-let currentChar = QUEUE[0];
-let queueIndex = 0;
-
-function loadStore() {
-  try {
-    const saved = localStorage.getItem(STORAGE_KEY);
-    if (saved) return importGlyphs(saved);
-  } catch { /* a corrupt save shouldn't stop the page writing */ }
-  return createGlyphStore({ starters: true });
-}
-function persist() {
-  try { localStorage.setItem(STORAGE_KEY, exportGlyphs(store)); } catch { /* private mode etc. */ }
-}
-function myCount(char) {
-  return (store.glyphs[char] || []).filter((v) => !v.starter).length;
-}
-
-// ------------------------------------------------------------- canvases ---
-// Size a canvas for its CSS box at device resolution; returns a context
-// already scaled so drawing happens in CSS pixels.
-function fitCanvas(canvas, cssHeight) {
-  const dpr = window.devicePixelRatio || 1;
-  const width = canvas.clientWidth;
-  const height = cssHeight ?? canvas.clientHeight;
-  canvas.width = Math.round(width * dpr);
-  canvas.height = Math.round(height * dpr);
-  canvas.style.height = `${height}px`;
-  const ctx = canvas.getContext('2d');
-  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-  ctx.lineCap = 'round';
-  ctx.lineJoin = 'round';
-  return { ctx, width, height };
-}
-
-// Draw one stroke as a smooth path through its points, pen width varying
-// point to point. `upto` (0..1 of the stroke's length) is for animation.
-function strokePath(ctx, points, upto = 1) {
-  if (points.length === 0) return;
-  if (points.length === 1 || upto <= 0) {
-    ctx.beginPath();
-    ctx.arc(points[0].x, points[0].y, Math.max(0.8, points[0].w / 2), 0, Math.PI * 2);
-    ctx.fill();
-    return;
-  }
-  // Walk segment by segment so width can change along the stroke.
-  let total = 0;
-  const lengths = [];
-  for (let i = 1; i < points.length; i++) {
-    const len = Math.hypot(points[i].x - points[i - 1].x, points[i].y - points[i - 1].y);
-    lengths.push(len);
-    total += len;
-  }
-  let budget = total * upto;
-  for (let i = 1; i < points.length && budget > 0; i++) {
-    const a = points[i - 1];
-    const b = points[i];
-    const len = lengths[i - 1] || 0.0001;
-    const t = Math.min(1, budget / len);
-    const end = { x: a.x + (b.x - a.x) * t, y: a.y + (b.y - a.y) * t, w: a.w + (b.w - a.w) * t };
-    // Quadratic through midpoints keeps joins smooth without a spline lib.
-    const mid = { x: (a.x + end.x) / 2, y: (a.y + end.y) / 2 };
-    ctx.beginPath();
-    ctx.lineWidth = Math.max(0.7, (a.w + end.w) / 2);
-    if (i === 1) ctx.moveTo(a.x, a.y);
-    else ctx.moveTo((points[i - 2].x + a.x) / 2, (points[i - 2].y + a.y) / 2);
-    ctx.quadraticCurveTo(a.x, a.y, mid.x, mid.y);
-    if (t === 1 && i === points.length - 1) ctx.lineTo(end.x, end.y);
-    ctx.stroke();
-    budget -= len;
-  }
-}
-
-// ---------------------------------------------------------- training pad ---
-const pad = $('pad');
-// Guide lines, in pad pixels. top/baseline are handed to addSample so an
-// "l" keeps its height over an "e" instead of being squashed to fit.
-const GUIDES = { ascender: 52, top: 108, baseline: 232, descender: 282 };
-let padStrokes = [];   // raw captured strokes: [{x, y, w, t}]
-let drawing = null;
-let strokeStart = 0;
-
-function drawPad() {
-  const { ctx, width } = fitCanvas(pad, 300);
-  ctx.clearRect(0, 0, width, 300);
-
-  // Ghost of the letter, to write over or ignore.
-  ctx.fillStyle = 'rgba(38, 50, 77, 0.07)';
-  ctx.font = `${GUIDES.baseline - GUIDES.top}px "Segoe Print", "Bradley Hand", cursive`;
-  ctx.textBaseline = 'alphabetic';
-  ctx.fillText(currentChar, width / 2 - 34, GUIDES.baseline);
-
-  const guide = (y, colour, dash, label) => {
-    ctx.beginPath();
-    ctx.strokeStyle = colour;
-    ctx.lineWidth = 1;
-    ctx.setLineDash(dash);
-    ctx.moveTo(10, y);
-    ctx.lineTo(width - 10, y);
-    ctx.stroke();
-    ctx.setLineDash([]);
-    ctx.fillStyle = '#9aa5b8';
-    ctx.font = '10px sans-serif';
-    ctx.fillText(label, 12, y - 4);
-  };
-  guide(GUIDES.ascender, '#d9e2ee', [4, 5], 'tall letters');
-  guide(GUIDES.top, '#b9cbe0', [4, 5], 'x-height');
-  guide(GUIDES.baseline, '#7d94b5', [], 'baseline');
-  guide(GUIDES.descender, '#d9e2ee', [4, 5], 'tails');
-
-  ctx.strokeStyle = ink;
-  ctx.fillStyle = ink;
-  for (const stroke of padStrokes) strokePath(ctx, stroke);
-  if (drawing) strokePath(ctx, drawing);
-  $('save').disabled = padStrokes.length === 0;
-}
-
-function padPoint(event) {
-  const rect = pad.getBoundingClientRect();
-  return { x: event.clientX - rect.left, y: event.clientY - rect.top };
-}
-
-pad.addEventListener('pointerdown', (event) => {
-  event.preventDefault();
-  pad.setPointerCapture(event.pointerId);
-  strokeStart = performance.now();
-  const p = padPoint(event);
-  drawing = [{ ...p, w: penWidth(event, null, p), pressure: penPressure(event), t: 0 }];
-  drawPad();
-});
-pad.addEventListener('pointermove', (event) => {
-  if (!drawing) return;
-  const p = padPoint(event);
-  const last = drawing[drawing.length - 1];
-  if (Math.hypot(p.x - last.x, p.y - last.y) < 1.6) return;
-  drawing.push({ ...p, w: penWidth(event, last, p), pressure: penPressure(event), t: performance.now() - strokeStart });
-  drawPad();
-});
-function endStroke() {
-  if (!drawing) return;
-  if (drawing.length === 1) drawing.push({ ...drawing[0], x: drawing[0].x + 0.1 }); // a dot is a stroke too
-  padStrokes.push(drawing);
-  drawing = null;
-  drawPad();
-}
-pad.addEventListener('pointerup', endStroke);
-pad.addEventListener('pointercancel', endStroke);
-
-// Pressure where the hardware offers it; speed stands in where it doesn't.
-// Fast strokes thin out, slow ones pool — like a real pen.
-function penPressure(event) {
-  return event.pressure > 0 && event.pointerType !== 'mouse' ? event.pressure : 0.5;
-}
-function penWidth(event, last, p) {
-  const pressure = penPressure(event);
-  let width = 2.2 + pressure * 4.6;
-  if (last) {
-    const dt = Math.max(1, performance.now() - strokeStart - (last.t || 0));
-    const speed = Math.hypot(p.x - last.x, p.y - last.y) / dt; // px per ms
-    width *= Math.max(0.45, 1.15 - speed * 0.55);
-  }
-  return Math.max(1.1, Math.min(8, width));
-}
-
-function setPrompt(char, fromQueue = false) {
-  currentChar = char;
-  if (fromQueue) queueIndex = QUEUE.indexOf(char);
-  padStrokes = [];
-  $('prompt-letter').textContent = char;
-  const mine = myCount(char);
-  $('prompt-dots').innerHTML =
-    '●'.repeat(Math.min(mine, TARGET)) +
-    `<span class="off">${'●'.repeat(Math.max(0, TARGET - mine))}</span>`;
-  $('prompt-count').textContent =
-    mine === 0 ? 'starter hand for now'
-    : mine < TARGET ? `${mine} of yours — ${TARGET - mine} more?`
-    : `${mine} of yours. plenty.`;
-  drawPad();
-  drawAlphabet();
-}
-
-$('save').addEventListener('click', () => {
-  const variant = addSample(store, currentChar, padStrokes, {
-    top: GUIDES.top, baseline: GUIDES.baseline,
-  });
-  if (!variant) return;
-  persist();
-  renderSentence(false);
-  // Enough of this letter? Move down the queue to one that needs work.
-  if (QUEUE.includes(currentChar) && myCount(currentChar) >= TARGET) {
-    const next = QUEUE.find((c, i) => i > queueIndex && myCount(c) < TARGET)
-      || QUEUE.find((c) => myCount(c) < TARGET);
-    if (next) { setPrompt(next, true); return; }
-  }
-  setPrompt(currentChar);
-});
-$('clear-pad').addEventListener('click', () => { padStrokes = []; drawPad(); });
-$('skip').addEventListener('click', () => {
-  const next = QUEUE[(queueIndex + 1) % QUEUE.length];
-  setPrompt(next, true);
-});
-$('free-form').addEventListener('submit', (event) => {
-  event.preventDefault();
-  const char = $('free-char').value.trim()[0];
-  if (char) setPrompt(char);
-});
-
-function drawAlphabet() {
-  const strip = $('alphabet');
-  strip.innerHTML = '';
-  for (const char of 'abcdefghijklmnopqrstuvwxyz') {
-    const button = document.createElement('button');
-    button.type = 'button';
-    const mine = myCount(char);
-    button.className = [char === currentChar ? 'current' : '', mine ? 'trained' : ''].join(' ');
-    button.innerHTML = `${char}${mine ? `<span class="n">${mine}</span>` : ''}`;
-    button.title = mine ? `${mine} variant${mine === 1 ? '' : 's'} of yours` : 'starter hand — click to teach';
-    button.addEventListener('click', () => setPrompt(char));
-    strip.append(button);
-  }
-}
-
-// -------------------------------------------------------------- sentence ---
-const sentenceCanvas = $('sentence');
-let animation = null;
-
-function layoutSentence(text, maxWidthEm) {
-  const placements = planSentence(store, text, seed);
-  // Group into words, then wrap words onto lines. Occurrence counting was
-  // done over the whole sentence, so wrapping never changes which variant
-  // a letter gets.
-  const words = [[]];
-  for (const p of placements) {
-    if (p.char === ' ' || p.char === '\n') words.push([]);
-    else words[words.length - 1].push(p);
-  }
-  const lines = [[]];
-  let lineWidth = 0;
-  for (const word of words) {
-    if (word.length === 0) continue;
-    const wordWidth = word[word.length - 1].x + word[word.length - 1].width - word[0].x;
-    if (lineWidth > 0 && lineWidth + 0.32 + wordWidth > maxWidthEm) {
-      lines.push([]);
-      lineWidth = 0;
-    }
-    const offset = lineWidth - word[0].x;
-    for (const p of word) lines[lines.length - 1].push({ ...p, x: p.x + offset });
-    lineWidth += (lineWidth > 0 ? 0.32 : 0) + wordWidth;
-  }
-  return lines;
-}
-
-// Flatten a laid-out sentence into drawable strokes, in writing order.
-function sentenceStrokes(lines, em, left, firstBaseline, lineHeight) {
-  const strokes = [];
-  lines.forEach((line, lineIndex) => {
-    const baseline = firstBaseline + lineIndex * lineHeight;
-    for (const p of line) {
-      if (p.variantIndex < 0) continue;
-      const variant = store.glyphs[p.glyph]?.[p.variantIndex];
-      if (!variant) continue;
-      for (const stroke of variant.strokes) {
-        strokes.push(stroke.map((point) => ({
-          x: left + (p.x + point.x) * em,
-          y: baseline + (point.y - 1) * em,
-          w: Math.max(0.8, point.w * em),
-        })));
-      }
-    }
-  });
-  return strokes;
-}
-
-function renderSentence(animate) {
-  cancelAnimationFrame(animation);
-  const text = $('sentence-text').value;
-  const em = 46;                 // px per x-height
-  const left = 26;
-  const lineHeight = em * 2.05;
-  const firstBaseline = em * 1.55;
-  const width = sentenceCanvas.clientWidth;
-  const lines = layoutSentence(text, (width - left * 2) / em);
-  const height = Math.max(190, firstBaseline + (lines.length - 1) * lineHeight + em * 0.9);
-  const { ctx } = fitCanvas(sentenceCanvas, height);
-  const strokes = sentenceStrokes(lines, em, left, firstBaseline, lineHeight);
-
-  const lengths = strokes.map((stroke) => {
-    let len = 0;
-    for (let i = 1; i < stroke.length; i++) {
-      len += Math.hypot(stroke[i].x - stroke[i - 1].x, stroke[i].y - stroke[i - 1].y);
-    }
-    return Math.max(len, 2); // dots still take a moment
-  });
-  const total = lengths.reduce((a, b) => a + b, 0);
-
-  const draw = (progressPx) => {
-    ctx.clearRect(0, 0, width, height);
-    ctx.strokeStyle = ink;
-    ctx.fillStyle = ink;
-    let spent = 0;
-    for (let i = 0; i < strokes.length; i++) {
-      if (spent >= progressPx) break;
-      strokePath(ctx, strokes[i], Math.min(1, (progressPx - spent) / lengths[i]));
-      spent += lengths[i];
-    }
-  };
-
-  updateMeta(text, lines);
-  if (!animate || total === 0) { draw(Infinity); return; }
-
-  // Replay in stroke order at a handwriting pace, with a breath between
-  // strokes folded into the distance the pen "travels" unseen.
-  const duration = Math.min(9000, Math.max(700, total * 2.6));
-  const started = performance.now();
-  const frame = (now) => {
-    const t = Math.min(1, (now - started) / duration);
-    draw(total * t);
-    if (t < 1) animation = requestAnimationFrame(frame);
-  };
-  animation = requestAnimationFrame(frame);
-}
-
-function updateMeta(text, lines) {
-  const used = new Map();
-  for (const line of lines) {
-    for (const p of line) {
-      if (p.variantIndex < 0) continue;
-      if (!used.has(p.glyph)) used.set(p.glyph, new Set());
-      used.get(p.glyph).add(p.variantIndex);
-    }
-  }
-  const varied = [...used.entries()]
-    .filter(([, set]) => set.size > 1)
-    .map(([char, set]) => `${set.size}× ‘${char}’`)
-    .slice(0, 4)
-    .join(', ');
-  $('meta').innerHTML =
-    `seed <span class="seed">${seed}</span>` +
-    (varied ? ` · variants in play: ${varied}` : '') +
-    (text.trim() ? '' : ' · type something to see it written');
-}
-
-$('sentence-form').addEventListener('submit', (event) => {
-  event.preventDefault();
-  renderSentence(true);
-});
-$('sentence-text').addEventListener('input', () => renderSentence(false));
-$('reshuffle').addEventListener('click', () => {
-  seed = Math.floor(Math.random() * 100000);
-  renderSentence(true);
-});
-
-// Ink colours, like pens in a drawer.
-for (const colour of ['#26324d', '#1c1c1e', '#7a2e2e', '#24513f', '#4b3a6b']) {
-  const button = document.createElement('button');
-  button.type = 'button';
-  button.style.background = colour;
-  button.setAttribute('aria-pressed', String(colour === ink));
-  button.title = `Ink ${colour}`;
-  button.addEventListener('click', () => {
-    ink = colour;
-    for (const b of $('inks').children) b.setAttribute('aria-pressed', String(b === button));
-    drawPad();
-    renderSentence(false);
-  });
-  $('inks').append(button);
-}
-
-// ---------------------------------------------------------- export/import ---
-$('export').addEventListener('click', () => {
-  const blob = new Blob([exportGlyphs(store)], { type: 'application/json' });
-  const link = document.createElement('a');
-  link.href = URL.createObjectURL(blob);
-  link.download = 'untype-glyphs.json';
-  link.click();
-  URL.revokeObjectURL(link.href);
-});
-$('import-file').addEventListener('change', async (event) => {
-  const file = event.target.files[0];
-  event.target.value = '';
-  if (!file) return;
-  try {
-    store = importGlyphs(await file.text());
-    persist();
-    setPrompt(currentChar);
-    renderSentence(true);
-  } catch (error) {
-    $('meta').textContent = `That file didn't load: ${error.message}`;
-  }
-});
-$('reset').addEventListener('click', () => {
-  store = createGlyphStore({ starters: true });
-  try { localStorage.removeItem(STORAGE_KEY); } catch { /* ignore */ }
-  setPrompt(QUEUE[0], true);
-  renderSentence(false);
-});
-
-// ------------------------------------------------------------------ go ---
-let resizeTimer;
-window.addEventListener('resize', () => {
-  clearTimeout(resizeTimer);
-  resizeTimer = setTimeout(() => { drawPad(); renderSentence(false); }, 120);
-});
-
-// Start on the first letter in the queue that still needs teaching.
-const firstNeedingWork = QUEUE.find((c) => myCount(c) < TARGET) || QUEUE[0];
-setPrompt(firstNeedingWork, true);
-renderSentence(true);
-</script>
-</body>
+      <p class="status" id="status" role="status" aria-live="polite"></p>
+    </main>
+    <script type="module" src="/src/paper/main.ts"></script>
+  </body>
 </html>

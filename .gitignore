@@ -1,5 +1,8 @@
-# dependencies — there shouldn't be any, but just in case
+# dependencies — dev-only (vite, typescript, vitest), but still not ours to commit
 node_modules/
+
+# build output: library bundle + declarations, staged demo site
+dist/
 
 # logs and runtime noise
 *.log
@@ -11,6 +14,9 @@ pnpm-debug.log*
 # coverage and test output
 coverage/
 .nyc_output/
+
+# demo site (npm run build:demo; deployed by .github/workflows/pages.yml)
+_site/
 
 # captured hands are personal; keep your own out of the repo
 hands/
