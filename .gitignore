@@ -1,0 +1,24 @@
+# dependencies — there shouldn't be any, but just in case
+node_modules/
+
+# logs and runtime noise
+*.log
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+pnpm-debug.log*
+
+# coverage and test output
+coverage/
+.nyc_output/
+
+# captured hands are personal; keep your own out of the repo
+hands/
+*.hand.json
+
+# editor and OS clutter
+.DS_Store
+.vscode/
+.idea/
+*.swp
+*~
